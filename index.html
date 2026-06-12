@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#1a0512" />
+
+<!-- ╔══════════════════════════════════════════════════════════════════╗
+     ║  EDITAR (1) · Título da aba do navegador                           ║
+     ╚══════════════════════════════════════════════════════════════════╝ -->
+<title>Para Você 💌</title>
+
+<!-- Fontes elegantes (leves) -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Dancing+Script:wght@600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+
+<style>
+/* ====================================================================
+   VARIÁVEIS — mude as cores aqui se quiser
+   ==================================================================== */
+:root{
+  --plum:#1a0512;      /* roxo quase preto (base)  */
+  --wine:#2b0a18;      /* vinho profundo           */
+  --rose-deep:#4a1230; /* rosa escuro              */
+  --accent:#ff6f9c;    /* rosa de destaque         */
+  --accent-2:#ffb3cd;  /* rosa claro               */
+  --gold:#f6d6a8;      /* dourado (brilhos)        */
+  --text:#ffeef4;
+  --text-soft:#e6c4d2;
+
+  --glass-bg:rgba(255,255,255,.07);
+  --glass-border:rgba(255,255,255,.16);
+  --glass-blur:16px;
+
+  --f-display:"Cormorant Garamond",Georgia,serif;
+  --f-script:"Dancing Script",cursive;
+  --f-body:"Inter",system-ui,sans-serif;
+}
+
+/* ==== Reset / base ==== */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;overflow-x:hidden}           /* nunca rola na horizontal */
+body{
+  min-height:100dvh;
+  font-family:var(--f-body);
+  color:var(--text);
+  line-height:1.6;
+  /* Gradiente romântico que muda de cor lentamente */
+  background:linear-gradient(135deg,var(--plum) 0%,var(--wine) 45%,var(--rose-deep) 100%);
+  background-size:220% 220%;
+  animation:gradientShift 20s ease infinite;
+  position:relative;
+}
+@keyframes gradientShift{
+  0%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+  100%{background-position:0% 50%}
+}
+
+/* Canvas de partículas flutuantes (fundo) */
+#bgCanvas{position:fixed;inset:0;z-index:0;pointer-events:none}
+
+/* Vidro reutilizável (glassmorphism) */
+.glass{
+  background:var(--glass-bg);
+  border:1px solid var(--glass-border);
+  backdrop-filter:blur(var(--glass-blur));
+  -webkit-backdrop-filter:blur(var(--glass-blur));
+  box-shadow:0 10px 40px rgba(0,0,0,.35);
+  border-radius:24px;
+}
+
+/* ====================================================================
+   1) TELA DE ABERTURA
+   ==================================================================== */
+.cover{
+  position:fixed;inset:0;z-index:50;
+  display:flex;align-items:center;justify-content:center;padding:24px;
+  transition:transform .9s cubic-bezier(.7,0,.2,1),opacity .9s ease;
+}
+.cover.is-open{transform:translateY(-100%);opacity:0;pointer-events:none}
+
+.cover__inner{width:100%;max-width:420px;padding:44px 28px 38px;text-align:center;
+  animation:cardIn .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes cardIn{from{opacity:0;transform:translateY(20px) scale(.97)}to{opacity:1;transform:none}}
+
+/* Coração desenhado em CSS, pulsando */
+.heart{
+  --s:78px;
+  width:var(--s);height:calc(var(--s)*.9);
+  position:relative;margin:0 auto 26px;
+  animation:beat 1.4s ease-in-out infinite;
+  filter:drop-shadow(0 8px 22px rgba(255,111,156,.5));
+}
+.heart::before,.heart::after{
+  content:"";position:absolute;top:0;width:calc(var(--s)*.52);height:calc(var(--s)*.82);
+  background:linear-gradient(160deg,var(--accent-2),var(--accent));
+  border-radius:50% 50% 0 0;
+}
+.heart::before{left:calc(var(--s)*.5);transform:rotate(-45deg);transform-origin:0 100%}
+.heart::after{left:0;transform:rotate(45deg);transform-origin:100% 100%}
+@keyframes beat{0%,100%{transform:scale(1)}25%{transform:scale(1.12)}40%{transform:scale(1)}60%{transform:scale(1.08)}}
+
+.cover__eyebrow{font-family:var(--f-script);font-size:1.3rem;color:var(--accent-2);margin-bottom:6px}
+.cover__title{font-family:var(--f-display);font-weight:600;font-size:clamp(1.9rem,8vw,2.5rem);line-height:1.18;margin-bottom:28px}
+
+.btn-open{
+  font-family:var(--f-body);font-size:1rem;font-weight:500;color:#2b0a18;
+  background:linear-gradient(135deg,var(--accent-2),var(--accent));
+  border:none;border-radius:50px;padding:16px 34px;min-height:54px;cursor:pointer;
+  box-shadow:0 8px 24px rgba(255,111,156,.4);
+  animation:floatY 1.9s ease-in-out infinite;transition:transform .15s ease;
+}
+.btn-open:active{transform:scale(.96)}
+@keyframes floatY{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+
+/* ====================================================================
+   2) BOTÃO FLUTUANTE DE MÚSICA (disco girando)
+   ==================================================================== */
+.music-btn{
+  position:fixed;top:calc(14px + env(safe-area-inset-top));right:14px;z-index:45;
+  width:52px;height:52px;border-radius:50%;border:1px solid var(--glass-border);
+  display:grid;place-items:center;cursor:pointer;color:#fff;
+  background:var(--glass-bg);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));
+  opacity:0;transform:scale(.6);transition:opacity .5s ease,transform .5s ease;
+}
+.music-btn.is-visible{opacity:1;transform:scale(1)}
+/* disco de vinil */
+.disc{
+  width:30px;height:30px;border-radius:50%;
+  background:radial-gradient(circle at 50% 50%,var(--accent-2) 0 18%,var(--rose-deep) 19% 100%);
+  border:2px solid rgba(255,255,255,.4);position:relative;
+}
+.disc::after{content:"";position:absolute;inset:0;margin:auto;width:6px;height:6px;border-radius:50%;background:#fff}
+.music-btn.is-playing .disc{animation:spin 3s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* tracinho de "pausado" */
+.music-btn .pausebar{position:absolute;width:34px;height:2px;background:#fff;border-radius:2px;transform:rotate(45deg);opacity:.85}
+.music-btn.is-playing .pausebar{display:none}
+
+/* ====================================================================
+   CONTEÚDO PRINCIPAL
+   ==================================================================== */
+.content{
+  position:relative;z-index:10;max-width:560px;margin:0 auto;padding:0 18px 120px;
+  opacity:0;visibility:hidden;transition:opacity 1s ease .2s;
+}
+.content.is-revealed{opacity:1;visibility:visible}
+
+/* Revelação no scroll (fade-in + slide-up) */
+.reveal{opacity:0;transform:translateY(30px);transition:opacity .8s ease,transform .8s ease}
+.reveal.is-in{opacity:1;transform:none}
+
+/* ----- Hero ----- */
+.hero{min-height:62vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:80px 0 20px}
+.hero__eyebrow{font-family:var(--f-script);font-size:1.4rem;color:var(--accent-2)}
+.hero__name{font-family:var(--f-display);font-weight:600;font-size:clamp(2rem,9vw,2.9rem);margin:4px 0 14px}
+.hero__name em{color:var(--accent);font-style:italic}
+.hero__text{color:var(--text-soft)}
+.hero .glass{padding:34px 26px}
+.scroll-cue{margin-top:26px;font-size:.85rem;color:var(--text-soft);animation:floatY 1.8s ease-in-out infinite}
+
+/* ----- 3) Constelação de mensagens ----- */
+.section-head{text-align:center;margin:64px 0 28px}
+.section-eyebrow{font-family:var(--f-script);color:var(--accent-2);font-size:1.25rem}
+.section-title{font-family:var(--f-display);font-weight:600;font-size:clamp(1.6rem,7vw,2.2rem)}
+
+.msg{padding:26px 24px;margin-bottom:22px}
+.msg__icon{font-size:1.9rem;display:block;margin-bottom:8px}
+.msg__title{font-family:var(--f-display);font-size:1.6rem;font-weight:600;margin-bottom:6px}
+.msg__text{color:var(--text-soft)}
+/* leve deslocamento alternado, dando ar de "constelação" */
+.msg:nth-child(even){margin-left:auto;max-width:88%}
+.msg:nth-child(odd){margin-right:auto;max-width:88%}
+
+/* ----- 4) Pergunta com botão fugitivo ----- */
+.question{text-align:center;margin-top:70px;padding:36px 26px}
+.question__title{font-family:var(--f-display);font-weight:600;font-size:clamp(1.7rem,7.5vw,2.3rem);margin-bottom:24px}
+.btn-row{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;align-items:center}
+.btn-yes{
+  font-family:var(--f-body);font-weight:500;color:#2b0a18;
+  background:linear-gradient(135deg,var(--accent-2),var(--accent));
+  border:none;border-radius:50px;padding:14px 30px;min-height:52px;cursor:pointer;
+  box-shadow:0 8px 22px rgba(255,111,156,.4);transition:transform .2s ease;
+}
+.btn-no{
+  font-family:var(--f-body);font-weight:500;color:var(--text);
+  background:transparent;border:1.5px solid var(--glass-border);
+  border-radius:50px;padding:14px 30px;min-height:52px;cursor:pointer;
+  transition:left .18s ease,top .18s ease;
+}
+/* quando o "Não" foge, ele vira posição fixa na tela */
+.btn-no.is-running{position:fixed;z-index:55;margin:0}
+
+/* ----- 5) Carta final ----- */
+.final{margin-top:30px;padding:36px 26px;text-align:left;display:none}
+.final.is-open{display:block;animation:cardIn .7s ease both}
+.final__crown{text-align:center;font-size:2rem;margin-bottom:12px}
+.letter__text{
+  font-family:var(--f-display);font-size:1.3rem;line-height:1.75;
+  white-space:pre-wrap;min-height:1.75em;
+}
+.letter__text.is-typing::after{content:"▍";color:var(--accent);animation:caret .8s steps(1) infinite}
+@keyframes caret{50%{opacity:0}}
+.letter__sign{font-family:var(--f-script);font-size:1.6rem;color:var(--accent-2);text-align:right;margin-top:24px;opacity:0;transition:opacity .8s ease}
+.letter__sign.is-in{opacity:1}
+.letter__sign span{color:var(--accent)}
+
+.footer{text-align:center;margin-top:56px;color:var(--accent);font-size:1.4rem;opacity:.6}
+
+/* Canvas dos confetes (por cima de tudo) */
+#confettiCanvas{position:fixed;inset:0;z-index:60;pointer-events:none}
+
+/* ==== Acessibilidade: reduzir movimento ==== */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+  .reveal{opacity:1;transform:none}
+}
+:focus-visible{outline:2px solid var(--accent-2);outline-offset:3px}
+</style>
+</head>
+
+<body>
+
+<!-- Fundo de partículas -->
+<canvas id="bgCanvas" aria-hidden="true"></canvas>
+
+<!-- ====================================================================
+     2) ÁUDIO  +  BOTÃO FLUTUANTE DE MÚSICA
+     ════════════════════════════════════════════════════════════════
+     ┌──────────────────────────────────────────────────────────────┐
+     │  EDITAR (2) · O ARQUIVO DE MÚSICA                              │
+     │  Coloque seu arquivo na MESMA PASTA do index.html e deixe-o    │
+     │  com o nome EXATO: her-jvke.mp3 (minúsculo, sem espaços).      │
+     │  Caminho usado pelo código: ./her-jvke.mp3                     │
+     └──────────────────────────────────────────────────────────────┘
+     A música começa quando a pessoa toca em "Tocar para descobrir"
+     (isso é o que libera o autoplay no celular).
+-->
+<audio id="bgMusic" src="./her-jvke.mp3" loop preload="auto"></audio>
+
+<button class="music-btn" id="musicBtn" aria-label="Tocar ou pausar a música">
+  <span class="disc" aria-hidden="true"></span>
+  <span class="pausebar" aria-hidden="true"></span>
+</button>
+
+<!-- ====================================================================
+     1) TELA DE ABERTURA
+     ==================================================================== -->
+<section class="cover" id="cover">
+  <div class="cover__inner glass">
+    <div class="heart" aria-hidden="true"></div>
+    <!-- EDITAR (3) · textos da capa -->
+    <p class="cover__eyebrow">Pra você, com amor</p>
+    <h1 class="cover__title">Tenho algo especial<br />para te dizer…</h1>
+    <button class="btn-open" id="openBtn">Tocar para descobrir</button>
+  </div>
+</section>
+
+<!-- ====================================================================
+     CONTEÚDO
+     ==================================================================== -->
+<main class="content" id="content">
+
+  <!-- ----- Hero ----- -->
+  <section class="hero reveal">
+    <div class="glass">
+      <!-- EDITAR (4) · saudação e nome -->
+      <p class="hero__eyebrow">Feliz Dia dos Namorados</p>
+      <h2 class="hero__name">Minha <em>Amada</em></h2>
+      <p class="hero__text">Respira. Deixa a música tocar. E vem comigo descobrir o que eu preparei. 💕</p>
+      <p class="scroll-cue">↓ deslize para baixo ↓</p>
+    </div>
+  </section>
+
+  <!-- ====================================================================
+       3) CONSTELAÇÃO DE MENSAGENS
+       ════════════════════════════════════════════════════════════════
+       COMO EDITAR: cada bloco <article class="msg glass reveal"> é um
+       cartão. Troque o emoji (msg__icon), o título e o texto.
+       Para adicionar mais, copie um bloco inteiro.
+  -->
+  <section class="constellation">
+    <div class="section-head reveal">
+      <p class="section-eyebrow">Pequenas verdades</p>
+      <h2 class="section-title">Coisas que eu sinto</h2>
+    </div>
+
+    <article class="msg glass reveal">
+      <span class="msg__icon">✨</span>
+      <h3 class="msg__title">Você é meu lugar favorito</h3>
+      <p class="msg__text">Não importa onde a gente esteja: do seu lado eu me sinto em casa.</p>
+    </article>
+
+    <article class="msg glass reveal">
+      <span class="msg__icon">🌙</span>
+      <h3 class="msg__title">Penso em você</h3>
+      <p class="msg__text">No primeiro café da manhã e no último pensamento antes de dormir.</p>
+    </article>
+
+    <article class="msg glass reveal">
+      <span class="msg__icon">💞</span>
+      <h3 class="msg__title">Obrigado(a) por existir</h3>
+      <p class="msg__text">Por rir das minhas bobagens e por me fazer querer ser melhor todo dia.</p>
+    </article>
+
+    <article class="msg glass reveal">
+      <span class="msg__icon">⭐</span>
+      <h3 class="msg__title">Eu escolheria você</h3>
+      <p class="msg__text">Em todas as versões dessa vida, sempre seria você. Sem pensar duas vezes.</p>
+    </article>
+  </section>
+
+  <!-- ====================================================================
+       4) PERGUNTA COM BOTÃO FUGITIVO
+       ════════════════════════════════════════════════════════════════
+       EDITAR (5) · a pergunta abaixo
+  -->
+  <section class="question glass reveal" id="questionCard">
+    <h2 class="question__title">Você sabe o quanto eu te amo?</h2>
+    <div class="btn-row" id="btnRow">
+      <button class="btn-yes" id="yesBtn">Sim 💗</button>
+      <button class="btn-no" id="noBtn">Não</button>
+    </div>
+  </section>
+
+  <!-- ====================================================================
+       5) CARTA FINAL (aparece ao clicar em "Sim")
+       ════════════════════════════════════════════════════════════════
+       O TEXTO da carta fica no JavaScript, lá embaixo, na variável
+       CONFIG.letter (procure por "EDITAR (6)").
+  -->
+  <section class="final glass" id="finalCard">
+    <div class="final__crown" aria-hidden="true">💌</div>
+    <p class="letter__text" id="letterText"></p>
+    <!-- EDITAR (7) · assinatura -->
+    <p class="letter__sign" id="letterSign">Com todo o meu amor,<br /><span>— Seu nome aqui</span></p>
+  </section>
+
+  <footer class="footer">♥</footer>
+</main>
+
+<!-- Confetes -->
+<canvas id="confettiCanvas" aria-hidden="true"></canvas>
+
+<script>
+/* ====================================================================
+   ┌──────────────────────────────────────────────────────────────┐
+   │  EDITAR (6) · A CARTA FINAL                                    │
+   │  Escreva à vontade. As quebras de linha são respeitadas.       │
+   │  Ajuste typingSpeed (ms por letra) se quiser mais rápido/lento.│
+   └──────────────────────────────────────────────────────────────┘
+   ==================================================================== */
+const CONFIG = {
+  typingSpeed: 42,
+  letter:
+`Meu amor,
+
+Eu poderia escrever páginas, mas vou resumir no que importa:
+você transformou os meus dias comuns em algo que vale a pena viver.
+
+Obrigado(a) por cada abraço, cada risada e cada "deu tudo certo".
+Eu te escolho hoje, amanhã e em todos os depois.
+
+Feliz Dia dos Namorados. Eu te amo. ❤️`
+};
+
+/* ---- atalhos ---- */
+const $ = (s)=>document.querySelector(s);
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ====================================================================
+   FUNDO — partículas flutuantes (Canvas)
+   ==================================================================== */
+(function ambient(){
+  const c = $("#bgCanvas"), ctx = c.getContext("2d");
+  const dpr = window.devicePixelRatio || 1;
+  let w,h,parts=[];
+  const COLORS=["#ff6f9c","#ffb3cd","#f6d6a8","#ffffff"];
+  function resize(){
+    w=window.innerWidth; h=window.innerHeight;
+    c.width=w*dpr; c.height=h*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  function make(){
+    const N = reduceMotion ? 0 : Math.min(46, Math.round(w/14));
+    parts=[];
+    for(let i=0;i<N;i++){
+      parts.push({
+        x:Math.random()*w, y:Math.random()*h,
+        r:1+Math.random()*2.4,
+        vy:-(0.15+Math.random()*0.5),
+        vx:(Math.random()-0.5)*0.3,
+        a:0.2+Math.random()*0.5,
+        col:COLORS[(Math.random()*COLORS.length)|0],
+        tw:Math.random()*Math.PI*2
+      });
+    }
+  }
+  function loop(){
+    ctx.clearRect(0,0,w,h);
+    parts.forEach(p=>{
+      p.y+=p.vy; p.x+=p.vx; p.tw+=0.03;
+      if(p.y<-10){p.y=h+10;p.x=Math.random()*w}
+      if(p.x<-10)p.x=w+10; if(p.x>w+10)p.x=-10;
+      const flick=0.6+Math.sin(p.tw)*0.4;
+      ctx.globalAlpha=p.a*flick;
+      ctx.fillStyle=p.col;
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();
+    });
+    ctx.globalAlpha=1;
+    requestAnimationFrame(loop);
+  }
+  resize();make();
+  window.addEventListener("resize",()=>{resize();make()});
+  if(!reduceMotion) loop(); else { /* desenha estático uma vez */ }
+})();
+
+/* ====================================================================
+   1) ABERTURA + 2) MÚSICA
+   ==================================================================== */
+const audio=$("#bgMusic"), musicBtn=$("#musicBtn");
+
+$("#openBtn").addEventListener("click", ()=>{
+  // tenta tocar DENTRO do clique -> autoplay liberado no celular
+  audio.volume=0;
+  const p=audio.play();
+  if(p&&p.then){ p.then(()=>{fadeIn();setPlaying(true)}).catch(()=>setPlaying(false)); }
+
+  $("#cover").classList.add("is-open");
+  $("#content").classList.add("is-revealed");
+  musicBtn.classList.add("is-visible");
+  setTimeout(()=>document.querySelectorAll(".reveal").forEach(revealIfVisible),80);
+});
+
+function fadeIn(){let v=0;const id=setInterval(()=>{v+=0.05;if(v>=0.85){audio.volume=0.85;clearInterval(id)}else audio.volume=v},80)}
+function setPlaying(on){musicBtn.classList.toggle("is-playing",on)}
+
+musicBtn.addEventListener("click", ()=>{
+  if(audio.paused){ audio.play().then(()=>setPlaying(true)).catch(()=>{}); }
+  else { audio.pause(); setPlaying(false); }
+});
+audio.addEventListener("play",()=>setPlaying(true));
+audio.addEventListener("pause",()=>setPlaying(false));
+
+/* ====================================================================
+   3) REVELAÇÃO NO SCROLL
+   ==================================================================== */
+function revealIfVisible(el){const r=el.getBoundingClientRect();if(r.top<window.innerHeight*0.9)el.classList.add("is-in")}
+if("IntersectionObserver" in window && !reduceMotion){
+  const io=new IntersectionObserver((es)=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("is-in");io.unobserve(e.target)}})},{threshold:.15,rootMargin:"0px 0px -8% 0px"});
+  document.querySelectorAll(".reveal").forEach(el=>io.observe(el));
+}else{
+  document.querySelectorAll(".reveal").forEach(el=>el.classList.add("is-in"));
+}
+
+/* ====================================================================
+   4) BOTÃO "NÃO" FUGITIVO
+   ==================================================================== */
+const noBtn=$("#noBtn"), yesBtn=$("#yesBtn");
+let yesScale=1;
+function runAway(e){
+  if(e&&e.cancelable) e.preventDefault();  // impede o toque de registrar no celular
+  noBtn.classList.add("is-running");
+  const bw=noBtn.offsetWidth, bh=noBtn.offsetHeight;
+  const pad=12;
+  const maxX=window.innerWidth-bw-pad, maxY=window.innerHeight-bh-pad;
+  const x=Math.max(pad,Math.random()*maxX);
+  const y=Math.max(pad,Math.random()*maxY);
+  noBtn.style.left=x+"px";
+  noBtn.style.top=y+"px";
+  // o "Sim" cresce um pouquinho a cada fuga (até um limite)
+  yesScale=Math.min(yesScale+0.08,1.6);
+  yesBtn.style.transform=`scale(${yesScale})`;
+}
+["mouseenter","pointerdown","touchstart","click"].forEach(ev=>noBtn.addEventListener(ev,runAway,{passive:false}));
+
+/* ====================================================================
+   5) "SIM" -> confetes + carta com efeito máquina de escrever
+   ==================================================================== */
+yesBtn.addEventListener("click", ()=>{
+  $("#questionCard").style.display="none";   // some com a pergunta
+  noBtn.classList.remove("is-running");
+  const card=$("#finalCard");
+  card.classList.add("is-open");
+  card.scrollIntoView({behavior:"smooth",block:"center"});
+  heartConfetti();
+  typeWriter($("#letterText"),CONFIG.letter,CONFIG.typingSpeed);
+});
+
+function typeWriter(el,text,speed){
+  if(reduceMotion){el.textContent=text;$("#letterSign").classList.add("is-in");return}
+  el.textContent="";el.classList.add("is-typing");
+  let i=0;(function tick(){
+    if(i<text.length){el.textContent+=text.charAt(i++);setTimeout(tick,speed)}
+    else{el.classList.remove("is-typing");$("#letterSign").classList.add("is-in")}
+  })();
+}
+
+/* ---- Confetes em formato de CORAÇÃO (Canvas) ---- */
+function heartConfetti(){
+  const c=$("#confettiCanvas"),ctx=c.getContext("2d");
+  const dpr=window.devicePixelRatio||1;
+  function resize(){c.width=window.innerWidth*dpr;c.height=window.innerHeight*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+  resize();window.addEventListener("resize",resize);
+  const W=()=>window.innerWidth,H=()=>window.innerHeight;
+  const colors=["#ff6f9c","#ffb3cd","#f6d6a8","#ff8fb1","#ffffff"];
+  const COUNT=reduceMotion?0:80, parts=[];
+  for(let i=0;i<COUNT;i++){
+    parts.push({x:W()/2+(Math.random()-.5)*120,y:H()+20,
+      vx:(Math.random()-.5)*7,vy:-(8+Math.random()*8),g:.18+Math.random()*.1,
+      size:9+Math.random()*13,rot:Math.random()*Math.PI,vr:(Math.random()-.5)*.2,
+      color:colors[(Math.random()*colors.length)|0],life:1});
+  }
+  function heart(x,y,s,rot,col,al){
+    ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.scale(s/16,s/16);
+    ctx.globalAlpha=al;ctx.fillStyle=col;ctx.beginPath();
+    ctx.moveTo(0,4);
+    ctx.bezierCurveTo(0,1,-2,-3,-6,-3);ctx.bezierCurveTo(-12,-3,-12,4,-12,4);
+    ctx.bezierCurveTo(-12,8,-7,12,0,16);ctx.bezierCurveTo(7,12,12,8,12,4);
+    ctx.bezierCurveTo(12,4,12,-3,6,-3);ctx.bezierCurveTo(2,-3,0,1,0,4);
+    ctx.closePath();ctx.fill();ctx.restore();
+  }
+  let frame=0;const MAX=260;
+  (function loop(){
+    ctx.clearRect(0,0,W(),H());let alive=false;
+    parts.forEach(p=>{
+      p.vy+=p.g;p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;
+      if(frame>100)p.life-=0.012;
+      const a=Math.max(0,Math.min(1,p.life));
+      if(p.y<H()+40&&a>0){heart(p.x,p.y,p.size,p.rot,p.color,a);alive=true}
+    });
+    frame++;
+    if(alive&&frame<MAX)requestAnimationFrame(loop);else ctx.clearRect(0,0,W(),H());
+  })();
+}
+</script>
+</body>
+</html>
